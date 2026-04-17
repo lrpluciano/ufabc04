@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Módulo 2: Simulação</title>
+    <meta name="description" content="Simulador interativo de dilemas éticos no ambiente digital.">
+    
+    <!-- Estilos (CSS) -->
+    <style>
+        :root {
+            /* Paleta de Cores */
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --primary-blue: #0f172a; 
+            --primary-light: #1e293b;
+            --accent-gold: #d4af37;  
+            --text-color: #334155;
+            --text-light: #64748b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --font-main: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.7;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        #app-container {
+            background-color: var(--card-bg);
+            max-width: 900px; 
+            margin: 0 auto;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            border-top: 6px solid var(--primary-blue);
+            min-height: 600px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Cabeçalho e Rodapé */
+        header {
+            background-color: var(--primary-blue);
+            color: #fff;
+            padding: 25px 30px;
+            text-align: center;
+        }
+        header h1 { font-size: 1.6rem; margin-bottom: 5px; color: var(--accent-gold); }
+        
+        main { padding: 30px; flex: 1; }
+        footer { text-align: center; padding: 20px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; font-size: 0.8rem; color: var(--text-light); }
+
+        /* --- TELAS E ANIMAÇÕES --- */
+        .screen { display: none; animation: fadeIn 0.4s ease-out; }
+        .screen.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- SIMULADOR --- */
+        .quote-box { background-color: #f8fafc; border-left: 4px solid var(--accent-gold); padding: 15px; margin-bottom: 20px; font-style: italic; font-size: 0.95rem; color: #475569; }
+        .scenario-text { font-size: 1.1rem; margin-bottom: 25px; font-weight: 500; color: var(--primary-blue); }
+
+        /* Status Bar (Pontuação) */
+        .status-container { margin-bottom: 25px; }
+        .status-label { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: bold; margin-bottom: 5px; color: var(--text-light); }
+        .status-bar-bg { background-color: #e2e8f0; border-radius: 10px; height: 12px; width: 100%; overflow: hidden; }
+        .status-bar-fill { height: 100%; background: linear-gradient(90deg, var(--danger) 0%, var(--accent-gold) 50%, var(--success) 100%); width: 50%; transition: width 0.6s ease; }
+
+        /* --- SLIDER --- */
+        .slider-wrapper { position: relative; width: 100%; height: 80px; display: flex; align-items: center; user-select: none; margin: 30px 0; }
+        .slider-labels { position: absolute; top: -25px; width: 100%; display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 700; color: var(--text-light); text-transform: uppercase; pointer-events: none; }
+        .custom-slider-area { position: relative; width: 100%; height: 40px; cursor: pointer; z-index: 10; }
+        .slider-track { position: absolute; top: 50%; left: 0; transform: translateY(-50%); width: 100%; height: 12px; border-radius: 6px; background: linear-gradient(90deg, #ef4444 0%, #ef4444 33%, #d4af37 33%, #0f172a 66%, #0f172a 100%); pointer-events: none; }
+        .slider-thumb { position: absolute; top: 50%; left: 0%; width: 36px; height: 36px; background: #fff; border: 5px solid #0f172a; border-radius: 50%; box-shadow: 0 4px 10px rgba(0,0,0,0.3); transform: translate(-50%, -50%); transition: transform 0.1s ease, box-shadow 0.1s ease; pointer-events: none; }
+        .slider-thumb:active { transform: translate(-50%, -50%) scale(1.2); }
+        .choice-indicator { margin-top: 30px; font-weight: bold; font-size: 1.2rem; text-align: center; line-height: 1.4; min-height: 35px; transition: color 0.3s; }
+
+        /* Feedback */
+        .feedback-card { background: #f1f5f9; padding: 20px; border-radius: 8px; margin-bottom: 20px; border-left: 5px solid #ccc; }
+        .fb-lack { border-left-color: var(--danger); background: #fef2f2; }
+        .fb-mean { border-left-color: var(--accent-gold); background: #fffbeb; }
+        .fb-excess { border-left-color: var(--primary-blue); background: #eff6ff; }
+        .fb-type-label { display: block; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+        .fb-text { font-size: 0.95rem; color: #334155; }
+
+        /* Botões */
+        .btn { display: inline-flex; justify-content: center; align-items: center; width: 100%; padding: 14px; border: none; border-radius: 8px; background-color: var(--primary-blue); color: white; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.2s; margin-bottom: 10px; text-decoration: none; }
+        .btn:hover { background-color: var(--primary-light); transform: translateY(-1px); }
+        .btn-success { background-color: var(--success); }
+        .btn-secondary { background-color: white; border: 2px solid var(--primary-blue); color: var(--primary-blue); }
+        .btn-secondary:hover { background-color: #f8fafc; }
+
+        @media (max-width: 600px) {
+            header h1 { font-size: 1.3rem; }
+            main { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <header>
+            <h1>Ética Digital</h1>
+            <span class="subtitle">Módulo de Filosofia e Ética Profissional</span>
+        </header>
+
+        <main>
+            <!-- TELA 1: INTRODUÇÃO -->
+            <div id="screen-intro" class="screen active">
+                <div class="quote-box">"A virtude ética é um hábito voluntário, que consiste num meio-termo relativo a nós, determinado pela razão." <br><strong>— Aristóteles</strong></div>
+                <h3>Aplicação Prática</h3>
+                <p style="margin-bottom: 20px; color: #475569;">Nesta etapa, você vivenciará dilemas reais do cotidiano digital. Não há respostas certas ou erradas no sentido tradicional, mas sim respostas que demonstram <strong>equilíbrio (Virtude)</strong>, <strong>excesso</strong> ou <strong>falta</strong>.</p>
+                <ul style="margin-left: 20px; margin-bottom: 20px; color: #475569;">
+                    <li><strong>Esquerda (Vermelho/Falta):</strong> Isolamento ou negligência.</li>
+                    <li><strong>Direita (Azul/Excesso):</strong> Hiperconectividade ou obsessão.</li>
+                    <li><strong>Centro (Dourado/Justo Meio):</strong> Equilíbrio e Sabedoria Prática (Phronesis).</li>
+                </ul>
+                <button class="btn" onclick="game.start()">Iniciar Simulação</button>
+                <button class="btn btn-secondary" onclick="window.history.back()">Voltar</button>
+            </div>
+
+            <!-- TELA 2: JOGO -->
+            <div id="screen-game" class="screen">
+                <div class="status-container">
+                    <div class="status-label"><span>Seu Indicador de Eudaimonia:</span><span id="score-val">50%</span></div>
+                    <div class="status-bar-bg"><div id="score-bar" class="status-bar-fill"></div></div>
+                </div>
+                <h3 id="scenario-title" style="color: var(--primary-blue); margin-bottom: 10px;">Título</h3>
+                <p id="scenario-desc" class="scenario-text">Descrição do dilema...</p>
+                <div class="slider-wrapper">
+                    <div class="slider-labels">
+                        <span style="color: var(--danger)">Falta</span>
+                        <span style="color: var(--accent-gold)">Justo Meio</span>
+                        <span style="color: var(--primary-blue)">Excesso</span>
+                    </div>
+                    <div id="custom-slider" class="custom-slider-area">
+                        <div class="slider-track"></div>
+                        <div id="slider-knob" class="slider-thumb"></div>
+                    </div>
+                    <div id="choice-text" class="choice-indicator" style="color: var(--text-light);">Arraste para selecionar sua atitude</div>
+                </div>
+                <button class="btn" onclick="game.submit()">Confirmar Decisão</button>
+            </div>
+
+            <!-- TELA 3: FEEDBACK -->
+            <div id="screen-feedback" class="screen">
+                <h3 style="text-align: center; margin-bottom: 20px; color: var(--primary-blue);">Análise da Escolha</h3>
+                <div id="fb-content" class="feedback-card">
+                    <span id="fb-label" class="fb-type-label">Tipo</span>
+                    <p id="fb-message" class="fb-text">Mensagem...</p>
+                </div>
+                <div class="quote-box" id="fb-quote">"Citação filosófica."</div>
+                <button class="btn" id="btn-next" onclick="game.nextLevel()">Próximo Dilema</button>
+                <button class="btn" id="btn-end" style="display: none; background-color: var(--success);" onclick="course.finishSimulator()">Ver Resultado da Simulação</button>
+            </div>
+
+            <!-- TELA 4: FIM DO SIMULADOR -->
+            <div id="screen-sim-end" class="screen" style="text-align: center;">
+                <div style="font-size: 3rem; margin-bottom: 10px;">✅</div>
+                <h2>Módulo Prático Concluído</h2>
+                <p>Você vivenciou a aplicação do Justo Meio em cenários simulados. Agora, vamos refletir sobre como esses conceitos se aplicam aos seus hábitos reais.</p>
+                <div style="margin: 30px 0; padding: 20px; background: #f8fafc; border-radius: 8px;">
+                    <p style="color: var(--text-light); font-size: 0.9rem;">Seu Indicador de Desempenho Ético nesta simulação:</p>
+                    <strong id="final-score" style="font-size: 2.5rem; color: var(--primary-blue); display: block; margin: 10px 0;">0%</strong>
+                </div>
+                <!-- Link para o próximo arquivo: Diagnóstico -->
+                <button class="btn btn-success" onclick="window.location.href='modulo3_diagnostico.html'">
+                    Ir para o Diagnóstico Ético ➜
+                </button>
+                <button class="btn btn-secondary" onclick="window.history.back()">Voltar</button>
+            </div>
+
+        </main>
+
+        <footer>
+            <p>Desenvolvido por Luciano Rodrigues Pereira - UFABC (2026)</p>
+            <p>Objeto de Aprendizagem - Licença Creative Commons BY-NC-SA</p>
+        </footer>
+    </div>
+
+    <!-- LÓGICA (JS) ATUALIZADA COM 11 CENÁRIOS -->
+    <script>
+        // --- DADOS DO SIMULADOR ---
+        const scenarios = [
+            {
+                title: "O Jantar em Família",
+                text: "Você está em um jantar de família importante. Seu celular vibra com notificações de um grupo de amigos comentando algo engraçado. Qual sua atitude?",
+                feedback: {
+                    lack: { label: "Isolamento Tecnológico (Falta)", text: "Você escolheu ignorar completamente o dispositivo ou a conexão externa. Embora pareça virtuoso, o isolamento total hoje pode significar negligência com vínculos importantes.", quote: "A amizade é uma alma que habita em dois corpos; não devemos cortar os laços, mas geri-los.", impact: -10, cssClass: "fb-lack" },
+                    mean: { label: "Equilíbrio (Mesotes)", text: "Perfeito. Você exerceu a Phronesis. Talvez tenha dado uma olhada rápida para confirmar que não era urgente e silenciou o telefone.", quote: "A virtude moral é um hábito de escolher o meio termo.", impact: +15, cssClass: "fb-mean" },
+                    excess: { label: "Hiperconectividade (Excesso)", text: "Você permitiu que o dispositivo interrompesse o momento real. Isso demonstra falta de autodomínio.", quote: "Quem ama a prática sem a teoria é como o piloto que entra no navio sem leme e bússola.", impact: -20, cssClass: "fb-excess" }
+                }
+            },
+            {
+                title: "A Fake News no Grupo",
+                text: "Recebe uma mensagem no WhatsApp de um familiar com uma notícia alarmante, mas sem fonte confiável. O que você faz?",
+                feedback: {
+                    lack: { label: "Apatia Cognitiva (Falta)", text: "Ignorar a informação pode ser negligente. Não devemos ser passivos diante da desinformação.", quote: "Ignorar a origem das coisas é ignorar a própria essência.", impact: -10, cssClass: "fb-lack" },
+                    mean: { label: "Prudência Digital (Mesotes)", text: "Você agiu com virtude. Verificou os fatos e ofereceu a correção de forma educada.", quote: "A prudência é a virtude que nos permite deliberar corretamente.", impact: +20, cssClass: "fb-mean" },
+                    excess: { label: "Reatividade Imediata (Excesso)", text: "Você repassou ou xingou a notificação sem checar. Isso alimenta o caos informacional.", quote: "A raiva não é menos inimigo da decisão correta do que o prazer.", impact: -15, cssClass: "fb-excess" }
+                }
+            },
+            {
+                title: "Trabalho vs Descanso",
+                text: "Sábado à noite, o chefe envia um e-mail não urgente pedindo um pequeno favor. Você está descansando. O que faz?",
+                feedback: {
+                    lack: { label: "Negligência Profissional (Falta)", text: "Recusar-se categoricamente ou ignorar pode demonstrar falta de compromisso com a função social do seu trabalho.", quote: "A excelência não é um ato, mas um hábito.", impact: -10, cssClass: "fb-lack" },
+                    mean: { label: "Dedicação Equilibrada (Mesotes)", text: "Você encontrou o ponto de equilíbrio. Respondeu educadamente e tratará a demanda no horário comercial.", quote: "O repouso é parte do trabalho.", impact: +15, cssClass: "fb-mean" },
+                    excess: { label: "Servidão Digital (Excesso)", text: "Você atendeu imediatamente, interrompendo seu descanso vital.", quote: "O vício está no excesso ou na falta.", impact: -20, cssClass: "fb-excess" }
+                }
+            },
+            {
+                title: "O 'Crush' que não Responde",
+                text: "Você mandou mensagem para alguém que você gosta há 1 hora e a pessoa não respondeu. A pessoa está 'online', mas não responde. Qual sua atitude?",
+                feedback: {
+                    lack: { label: "Resfriamento Artificial (Falta)", text: "Decidir bloquear ou ignorar a pessoa imediatamente ('ghosting') é um excesso de orgulho ou frieza.", quote: "A amizade é a convivência que nutre a alma.", impact: -10, cssClass: "fb-lack" },
+                    mean: { label: "Respeito e Confiança (Mesotes)", text: "Perfeito. Você confia que a pessoa tem vida própria. Você não fica 'chateando' e não finge que não liga.", quote: "A temperança é a virtude que nos permite moderar as paixões.", impact: +15, cssClass: "fb-mean" },
+                    excess: { label: "Obsessão/Insegurança (Excesso)", text: "Mandar 5 mensagens seguidas revela falta de autodomínio. É o vício da carência que sufoca a outra pessoa.", quote: "O amor deve ser moderado, pois a paixão cega a razão.", impact: -20, cssClass: "fb-excess" }
+                }
+            },
+            {
+                title: "Binge-Watching vs. Prova",
+                text: "Você tem uma prova importante amanhã. Terminou de estudar, mas seu seriado favorito tem aquele final de temporada que 'você precisa ver agora'. O que faz?",
+                feedback: {
+                    lack: { label: "Ascetismo Rigido (Falta)", text: "Negar todo e qualquer lazer pode gerar estresse excessivo. Ser um 'robô' de estudo não é necessariamente virtuoso.", quote: "A excelência não é um ato, mas um hábito.", impact: -10, cssClass: "fb-lack" },
+                    mean: { label: "Temperança (Mesotes)", text: "Virtuoso. Você sabe que o sono é mais importante para a prova do que o episódio. Você escolhe descansar ou ler um livro leve.", quote: "A temperança é a virtude que nos permite moderar as paixões.", impact: +20, cssClass: "fb-mean" },
+                    excess: { label: "Fuga e Procrastinação (Excesso)", text: "Você escolheu o prazer imediato (prazer dos sentidos) sobre o dever (razão). Isso é a definição clássica de incontinência.", quote: "O amor deve ser moderado, pois a paixão cega a razão.", impact: -20, cssClass: "fb-excess" }
+                }
+            },
+            {
+                title: "O Filtro Perfeito",
+                text: "Vai tirar uma foto para o Instagram. Você tirou 50 fotos, mas nenhuma parece perfeita. Você gasta 30 minutos editando filtros e corrigindo o rosto. O que faz?",
+                feedback: {
+                    lack: { label: "Negligência com a Autoimagem (Falta)", text: "Postar qualquer foto sem cuidado pode demonstrar falta de zelo consigo mesmo.", quote: "A vaidade é o falso ornamento da beleza.", impact: -5, cssClass: "fb-lack" },
+                    mean: { label: "Autenticidade e Bom Senso (Mesotes)", text: "Excelente. Você entende que a beleza não está na artificialidade, mas em aceitar suas características naturais.", quote: "A beleza consiste em viver na medida certa.", impact: +15, cssClass: "fb-mean" },
+                    excess: { label: "Vaidade/Alucinação Digital (Excesso)", text: "A obsessão pela perfeição visual é um vício da vaidade. Você está criando uma realidade que não existe.", quote: "A vaidade é o falso ornamento da beleza.", impact: -15, cssClass: "fb-excess" }
+                }
+            },
+            {
+                title: "A Discussão no Grupo da Turma",
+                text: "Um colega posta uma opinião política polêmica no grupo da escola. Você discorda fortemente dele. Como você reage?",
+                feedback: {
+                    lack: { label: "Covardia Cívica (Falta)", text: "Ficar calado ou sair do grupo porque 'é chato discutir' é omissão.", quote: "A omissão é o cúmplice da ignorância.", impact: -15, cssClass: "fb-lack" },
+                    mean: { label: "Civilidade e Argumentação (Mesotes)", text: "Perfeito. Você não ataca a pessoa nem foge. Você responde educadamente, mantendo a amizade e o respeito.", quote: "A amizade é a convivência que nutre a alma.", impact: +20, cssClass: "fb-mean" },
+                    excess: { label: "Hostilidade/Trollagem (Excesso)", text: "Você foi na 'deboche' ou xingou o colega. Isso é o vício da ira e da intemperança.", quote: "A raiva não é menos inimigo da decisão correta do que o prazer.", impact: -25, cssClass: "fb-excess" }
+                }
+            },
+            // --- NOVAS PERGUNTAS ADICIONADAS ABAIXO ---
+            {
+                title: "A Foto em Grupo",
+                text: "Você tirou uma foto engraçada na saída da festa. Um amigo está na foto, mas com uma expressão feia e sem querer. O que você faz?",
+                feedback: {
+                    lack: { label: "Negligência da Memória (Falta)", text: "Deletar a foto e não compartilhar com ninguém por medo pode ser uma falta de generosidade e de celebração do momento.", quote: "O homem é um animal social.", impact: -5, cssClass: "fb-lack" },
+                    mean: { label: "Discrição e Respeito (Mesotes)", text: "Virtuoso. Você envia a foto apenas no privado para quem estava nela ou pergunta a ele se se importa que você poste.", quote: "O respeito é a base da convivência humana.", impact: +15, cssClass: "fb-mean" },
+                    excess: { label: "Invasão de Privacidade (Excesso)", text: "Você postou nas redes públicas sem permissão, expondo o amigo ao ridículo. Isso é uma falta de respeito e um vício de exposição.", quote: "A vergonha é, de certa forma, um medo da desonra.", impact: -20, cssClass: "fb-excess" }
+                }
+            },
+            {
+                title: "Black Friday Digital",
+                text: "Sua timeline no Instagram está cheia de ofertas de Black Friday. Você precisa de um fone de ouvido novo, mas o seu ainda funciona bem.",
+                feedback: {
+                    lack: { label: "Avareza Excessiva (Falta)", text: "Recusar-se a gastar mesmo tendo necessidade ou recursos pode ser uma austeridade rígida que priva você de satisfação legítima.", quote: "A riqueza consiste em não desejar mais, mas em não desejar menos.", impact: -5, cssClass: "fb-lack" },
+                    mean: { label: "Consumo Consciente (Mesotes)", text: "Equilibrado. Você analisou se a oferta é real e se o item trará qualidade à sua vida antes de comprar.", quote: "A temperança é o meio termo entre a prodigalidade e a avareza.", impact: +20, cssClass: "fb-mean" },
+                    excess: { label: "Consumismo Impulsivo (Excesso)", text: "Você compova apenas pela ânsia da oferta, sem necessidade real. Isso demonstra falta de domínio sobre seus desejos.", quote: "Aquele que ama o excesso, perece pela abundância.", impact: -15, cssClass: "fb-excess" }
+                }
+            },
+            {
+                title: "O 'Cancelamento' Digital",
+                text: "Um influenciador que você segue cometeu um erro grave no passado que veio à tona hoje. O que você faz?",
+                feedback: {
+                    lack: { label: "Cegueira Ética (Falta)", text: "Ignorar o erro e continuar defendendo a pessoa cegamente demonstra falta de senso de justiça.", quote: "A justiça é a virtude completa.", impact: -15, cssClass: "fb-lack" },
+                    mean: { label: "Julgamento Proporcional (Mesotes)", text: "Perfeito. Você condena o ato cometido, pondera a gravidade e para de apoiar, sem participar de ataques pessoais.", quote: "A virtude da justiça reside no meio termo entre cometer a injustiça e sofrê-la.", impact: +15, cssClass: "fb-mean" },
+                    excess: { label: "Linchamento Digital (Excesso)", text: "Você entra na 'corrente' de ofensas e xingamentos. Isso é o vício da crueldade disfarçada de justiça.", quote: "A ira é o desejoso de vingança.", impact: -25, cssClass: "fb-excess" }
+                }
+            },
+            {
+                title: "Música no Ônibus",
+                text: "Você está no transporte público lotado. Seu celular toca uma ligação importante que você precisa atender. O que faz?",
+                feedback: {
+                    lack: { label: "Isolamento Funcional (Falta)", text: "Não atender porque 'está em público' pode te causar problemas profissionais ou pessoais, sendo um excesso de pudor.", quote: "Nós somos o que repetidamente fazemos.", impact: -5, cssClass: "fb-lack" },
+                    mean: { label: "Civilidade Compartilhada (Mesotes)", text: "Correto. Você atende, mas mantém o tom de voz baixo, cobre a boca ou tenta ir para uma área menos movimentada.", quote: "A cortesia é a primeira virtude social.", impact: +20, cssClass: "fb-mean" },
+                    excess: { label: "Ocupação do Espaço (Excesso)", text: "Você fala alto sem se importar que todos são obrigados a ouvir sua conversa. Isso é um vício de egoísmo.", quote: "O tolo fala, o sábio escuta.", impact: -20, cssClass: "fb-excess" }
+                }
+            }
+        ];
+
+        // --- LÓGICA DO SLIDER ---
+        const sliderLogic = {
+            container: document.getElementById('custom-slider'),
+            knob: document.getElementById('slider-knob'),
+            value: 0, isDragging: false,
+            init: function() {
+                this.container.addEventListener('mousedown', (e) => this.startDrag(e));
+                document.addEventListener('mousemove', (e) => this.doDrag(e));
+                document.addEventListener('mouseup', () => this.stopDrag());
+                document.addEventListener('mouseleave', () => this.stopDrag());
+                this.container.addEventListener('touchstart', (e) => this.startDrag(e), {passive: false});
+                document.addEventListener('touchmove', (e) => this.doDrag(e), {passive: false});
+                document.addEventListener('touchend', () => this.stopDrag());
+            },
+            startDrag: function(e) { if (e.type === 'mousedown' && e.button !== 0) return; this.isDragging = true; this.updatePosition(e); },
+            stopDrag: function() { this.isDragging = false; },
+            doDrag: function(e) { if (!this.isDragging) return; e.preventDefault(); this.updatePosition(e); },
+            updatePosition: function(e) {
+                let clientX = e.clientX || e.touches[0].clientX;
+                const rect = this.container.getBoundingClientRect();
+                let x = clientX - rect.left;
+                if (x < 0) x = 0; if (x > rect.width) x = rect.width;
+                this.value = Math.round((x / rect.width) * 100);
+                this.knob.style.left = this.value + "%";
+                ui.updateSliderVisuals(this.value);
+            },
+            setValue: function(val) { this.value = val; this.knob.style.left = val + "%"; ui.updateSliderVisuals(val); },
+            getValue: function() { return this.value; }
+        };
+        sliderLogic.init();
+
+        // --- CONTROLE DO CURSO E NAVEGAÇÃO ---
+        const course = {
+            finishSimulator: () => {
+                document.getElementById('final-score').innerText = game.score + "%";
+                ui.showScreen('screen-sim-end');
+            }
+        };
+
+        // --- MOTOR DO JOGO ---
+        const game = {
+            level: 0, score: 50, currentData: null,
+            start: () => {
+                game.level = 0; game.score = 50; game.loadLevel();
+                ui.showScreen('screen-game'); ui.updateScore();
+            },
+            loadLevel: () => {
+                if(game.level >= scenarios.length) { course.finishSimulator(); return; }
+                game.currentData = scenarios[game.level];
+                document.getElementById('scenario-title').innerText = `Cenário ${game.level + 1}: ${game.currentData.title}`;
+                document.getElementById('scenario-desc').innerText = game.currentData.text;
+                sliderLogic.setValue(0);
+            },
+            submit: () => {
+                const val = sliderLogic.getValue();
+                let type = '';
+                if(val < 33) type = 'lack';
+                else if(val > 66) type = 'excess';
+                else type = 'mean';
+                game.processFeedback(type);
+            },
+            processFeedback: (type) => {
+                const data = game.currentData.feedback[type];
+                game.score += data.impact;
+                if(game.score > 100) game.score = 100;
+                if(game.score < 0) game.score = 0;
+                ui.updateScore();
+
+                const fbBox = document.getElementById('fb-content');
+                fbBox.className = `feedback-card ${data.cssClass}`;
+                document.getElementById('fb-label').innerText = data.label;
+                document.getElementById('fb-message').innerText = data.text;
+                document.getElementById('fb-quote').innerText = data.quote;
+
+                if(game.level < scenarios.length - 1) {
+                    document.getElementById('btn-next').style.display = 'inline-block';
+                    document.getElementById('btn-end').style.display = 'none';
+                } else {
+                    document.getElementById('btn-next').style.display = 'none';
+                    document.getElementById('btn-end').style.display = 'inline-block';
+                }
+                ui.showScreen('screen-feedback');
+            },
+            nextLevel: () => { game.level++; game.loadLevel(); ui.showScreen('screen-game'); }
+        };
+
+        // --- UTILITÁRIOS DE INTERFACE ---
+        const ui = {
+            showScreen: (id) => {
+                document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+                document.getElementById(id).classList.add('active');
+                window.scrollTo(0,0);
+            },
+            updateScore: () => {
+                document.getElementById('score-val').innerText = game.score + "%";
+                document.getElementById('score-bar').style.width = game.score + "%";
+            },
+            updateSliderVisuals: (val) => {
+                const label = document.getElementById('choice-text');
+                if(val === 0) { label.innerText = "Arraste para selecionar sua atitude"; label.style.color = "var(--text-light)"; return; }
+                if(val < 33) { label.innerText = "Isolamento / Falta"; label.style.color = "var(--danger)"; }
+                else if (val > 66) { label.innerText = "Hiperconectividade / Excesso"; label.style.color = "var(--primary-blue)"; }
+                else { label.innerText = "Equilíbrio / Justo Meio"; label.style.color = "var(--accent-gold)"; }
+            }
+        };
+    </script>
+</body>
+</html>
